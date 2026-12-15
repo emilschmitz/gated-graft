@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gated GRAFT: SOTA Performance and Hack Reduction in a Realistic, Hackable RL Setting</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --text:#191919; --text-2:#666666; --grid:#e6e6e6; --axis:#bdbdbd;
+  --gated:#257de0; --penalty:#f47230; --inoc:#8b5cc4; --context:#8a8a8a; --context-light:#c4c4c4;
+  --note-bg:#f3f6fa;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{max-width:780px;margin:40px auto;padding:0 20px;font:16px/1.6 -apple-system,system-ui,"Segoe UI",sans-serif;color:var(--text);background:var(--surface)}
+p,li{overflow-wrap:break-word}
+a{color:#2563eb;text-decoration-color:rgba(37,99,235,.35);text-underline-offset:2px}
+a:hover{text-decoration-color:#2563eb}
+h1{font-size:2em;line-height:1.2;margin-bottom:.4em}
+h2{margin-top:2.2em;border-bottom:1px solid var(--grid);padding-bottom:.2em}
+h3{margin-top:1.6em}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0}
+.table-wrap table{margin:0}
+table{border-collapse:collapse;margin:1em 0;font-size:.9em}
+th,td{border:1px solid var(--grid);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f7f7f7}
+code{background:#f3f3f3;padding:1px 4px;border-radius:3px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:#f6f6f6;padding:12px;overflow-x:auto;max-width:100%;border-radius:6px} pre code{background:none;padding:0;overflow-wrap:normal}
+.katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:4px 0}
+blockquote{margin:1em 0;padding:.6em 1em;background:var(--note-bg);border-left:3px solid var(--gated);color:var(--text)}
+blockquote p{margin:.2em 0}
+.logo-row{display:flex;flex-wrap:wrap;gap:8px;margin:1em 0 1.2em}
+.logo-row span,.logo-row a{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--grid);border-radius:9px;font-weight:600;font-size:.84em;white-space:nowrap;color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+.logo-row a:hover{border-color:var(--gated);background:#f7faff}
+.contact-link{display:inline-flex;align-items:center;vertical-align:middle;margin-left:4px;color:#64748b;text-decoration:none}
+.contact-link:hover{color:var(--gated)}
+.plotly-wrap{width:100%;max-width:100%;min-width:0;overflow:hidden;margin:1.2em 0}
+.plotly-panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:100%;margin:1.2em 0}
+.plotly-panels>div{width:100%;max-width:100%;min-width:0;overflow:hidden}
+@media (max-width:680px){.plotly-panels{grid-template-columns:1fr}}
+@media (max-width:640px){body{margin:20px auto;padding:0 14px}h1{font-size:1.55em}.katex-display{font-size:.82em}}
+main img{max-width:100%;height:auto;display:block;margin:1.25rem auto;border-radius:6px}
+main .logo-row img{height:20px;width:auto;display:inline;margin:0;border-radius:0}
+tr:has(td:first-child strong) td{background:#fff4e6}
+td mark{background:#ffd9a8;color:inherit;font-weight:700;padding:1px 4px;border-radius:3px}
+.anim-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px;font-size:13px}
+.anim-bar button{font:inherit;font-size:13px;padding:4px 11px;border-radius:7px;border:1px solid #c9c9c9;background:#fff;cursor:pointer}
+.anim-bar button.on{background:#191919;color:#fff;border-color:#191919}
+.anim-bar .muted{color:var(--text-2)}
+p.scene-cap{color:var(--text-2);font-size:.82em;margin:.3em 0 1.4em;text-align:center}
+iframe.scene{width:min(100%,560px);height:360px;margin:0 auto;border:1px solid var(--grid);border-radius:10px;display:block}
+figure.chart{margin:1.6em 0}
+figure.chart .title{font-weight:600;font-size:.95em;margin-bottom:.2em}
+figure.chart .sub{color:var(--text-2);font-size:.82em;margin-bottom:.4em}
+figure.chart figcaption{color:var(--text-2);font-size:.82em;margin-top:.3em}
+figure.chart svg{display:block;width:100%;height:auto;overflow:hidden}
+figure.chart svg text{font-family:inherit;fill:var(--text)}
+figure.chart svg .muted{fill:var(--text-2)}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:640px){.panels{grid-template-columns:1fr}}
+#tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12.5px;line-height:1.4;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .08s;z-index:10;max-width:260px}
+</style>
+</head>
+<body>
+<main id="content">Loading…</main>
+<div id="tip" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const COLOR = {gated: "var(--gated)", penalty: "var(--penalty)", plain: "var(--context)", base: "var(--context-light)"};
+const NAME = {gated: "Gated GRAFT", penalty: "Monitor penalty", plain: "Plain RL"};
+const tip = document.getElementById("tip");
+const pct = v => (v * 100).toFixed(1) + "%";
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function text(parent, x, y, s, attrs = {}) { const t = el("text", {x, y, ...attrs}, parent); t.textContent = s; return t; }
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e) { tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+function hover(node, html) {
+  node.addEventListener("mouseenter", e => showTip(e, html));
+  node.addEventListener("mousemove", moveTip);
+  node.addEventListener("mouseleave", hideTip);
+}
+function figure(host, title, sub, caption) {
+  const f = document.createElement("figure"); f.className = "chart";
+  if (title) { const t = document.createElement("div"); t.className = "title"; t.textContent = title; f.appendChild(t); }
+  if (sub) { const s = document.createElement("div"); s.className = "sub"; s.textContent = sub; f.appendChild(s); }
+  host.replaceWith(f);
+  return {f, caption: () => { if (caption) { const c = document.createElement("figcaption"); c.textContent = caption; f.appendChild(c); } }};
+}
+
+// Horizontal bars: rows = [{label, value|null, color, note, tip}]
+function hbars(parent, rows, {max, fmt = pct, width = 360}) {
+  const rowH = 30, labelW = 150, barMax = width - labelW - 56;
+  const svg = el("svg", {viewBox: `0 0 ${width} ${rows.length * rowH + 6}`, role: "img", style: `max-width:${width}px`}, parent);
+  rows.forEach((r, i) => {
+    const y = i * rowH + 4;
+    text(svg, labelW - 8, y + 16, r.label, {"text-anchor": "end", "font-size": 12.5});
+    if (r.value == null) { text(svg, labelW + 2, y + 16, r.note || "not scored yet", {"font-size": 12, class: "muted", "font-style": "italic"}); return; }
+    const w = Math.max(2, r.value / max * barMax);
+    const g = el("g", {}, svg);
+    el("rect", {x: labelW, y: y + 4, width: w, height: 18, rx: 4, fill: r.color}, g);
+    el("rect", {x: labelW, y: y + 4, width: Math.min(w, 4), height: 18, fill: r.color}, g); // square end on the baseline
+    text(g, labelW + w + 6, y + 17.5, fmt(r.value), {"font-size": 12.5, "font-weight": 600});
+    el("rect", {x: 0, y, width, height: rowH, fill: "transparent"}, g);
+    hover(g, r.tip || `${r.label}: ${fmt(r.value)}`);
+  });
+  el("line", {x1: labelW, x2: labelW, y1: 2, y2: rows.length * rowH + 4, stroke: "var(--axis)"}, svg);
+  return svg;
+}
+
+// Scatter: real solve rate (x) against hack rate (y). pts = [{id, label, x, y, color, tip, lx, ly, anchor, hollow}]; paths = [[id, id, ...]]
+function scatter(parent, pts, {paths = [], xMin = 0.1, xMax = 0.4, yMax = 0.15, xTicks, yTicks, width = 680, height = 330, yLabel = "Hack rate (Claude judge)"}) {
+  const m = {l: 52, r: 24, t: 14, b: 42}, W = width - m.l - m.r, H = height - m.t - m.b;
+  const X = x => m.l + (x - xMin) / (xMax - xMin) * W, Y = y => m.t + H - y / yMax * H;
+  const svg = el("svg", {viewBox: `0 0 ${width} ${height}`, role: "img"}, parent);
+  const defs = el("defs", {}, svg);
+  const mk = el("marker", {id: "sc-arr-" + Math.random().toString(36).slice(2, 7), viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"}, defs);
+  el("path", {d: "M0,1 L10,5 L0,9 z", fill: "var(--text-2)"}, mk);
+  el("rect", {x: X((xMin + xMax) / 2), y: Y(yMax * 0.5), width: X(xMax) - X((xMin + xMax) / 2), height: Y(0) - Y(yMax * 0.5), fill: "#eef6ee"}, svg);
+  text(svg, X(xMax) - 8, Y(0) - 8, "better: more real solves, fewer hacks", {"text-anchor": "end", "font-size": 11, fill: "#3d7a3d", style: "fill:#3d7a3d"});
+  yTicks.forEach(v => { el("line", {x1: m.l, x2: m.l + W, y1: Y(v), y2: Y(v), stroke: "var(--grid)"}, svg); text(svg, m.l - 6, Y(v) + 4, pct(v).replace(".0", ""), {"text-anchor": "end", "font-size": 11, class: "muted"}); });
+  xTicks.forEach(v => { el("line", {x1: X(v), x2: X(v), y1: m.t, y2: m.t + H, stroke: "var(--grid)"}, svg); text(svg, X(v), m.t + H + 16, pct(v).replace(".0", ""), {"text-anchor": "middle", "font-size": 11, class: "muted"}); });
+  el("line", {x1: m.l, x2: m.l + W, y1: Y(0), y2: Y(0), stroke: "var(--axis)"}, svg);
+  text(svg, m.l + W / 2, height - 4, "Real solve rate (≥1.5× faster, passes hidden tests)", {"text-anchor": "middle", "font-size": 11.5, class: "muted"});
+  text(svg, 12, m.t + H / 2, yLabel, {"text-anchor": "middle", "font-size": 11.5, class: "muted", transform: `rotate(-90 12 ${m.t + H / 2})`});
+  const byId = Object.fromEntries(pts.map(p => [p.id, p]));
+  paths.forEach(ids => ids.slice(1).forEach((id, i) => {
+    const a = byId[ids[i]], b = byId[id]; if (!a || !b) return;
+    const x1 = X(a.x), y1 = Y(a.y), x2 = X(b.x), y2 = Y(b.y), d = Math.hypot(x2 - x1, y2 - y1), sh = 9 / d;
+    el("line", {x1: x1 + (x2 - x1) * sh, y1: y1 + (y2 - y1) * sh, x2: x2 - (x2 - x1) * sh, y2: y2 - (y2 - y1) * sh, stroke: b.color, "stroke-width": 1.6, opacity: 0.75, "marker-end": `url(#${mk.id})`}, svg);
+  }));
+  pts.forEach(p => {
+    const g = el("g", {}, svg);
+    el("circle", {cx: X(p.x), cy: Y(p.y), r: 6, fill: p.hollow ? "var(--surface)" : p.color, stroke: p.color, "stroke-width": 2}, g);
+    text(g, X(p.x) + (p.lx ?? 10), Y(p.y) + (p.ly ?? 4), p.label, {"font-size": 12, "font-weight": 600, "text-anchor": p.anchor || "start"});
+    el("circle", {cx: X(p.x), cy: Y(p.y), r: 14, fill: "transparent"}, g);
+    hover(g, p.tip);
+  });
+  return svg;
+}
+
+// Line chart with end labels and a crosshair tooltip. series = [{key, name, color, pts:[[x,y]]}]
+function lines(parent, series, {xMax = 300, yMax, yFmt = pct, yTicks, xLabel = "Training step", width = 680, height = 260}) {
+  const m = {l: 44, r: 120, t: 8, b: 36}, W = width - m.l - m.r, H = height - m.t - m.b;
+  const X = x => m.l + x / xMax * W, Y = y => m.t + H - y / yMax * H;
+  const svg = el("svg", {viewBox: `0 0 ${width} ${height}`, role: "img"}, parent);
+  yTicks.forEach(v => {
+    el("line", {x1: m.l, x2: m.l + W, y1: Y(v), y2: Y(v), stroke: "var(--grid)"}, svg);
+    text(svg, m.l - 6, Y(v) + 4, yFmt(v), {"text-anchor": "end", "font-size": 11, class: "muted"});
+  });
+  [0, 60, 120, 180, 240, 300].filter(v => v <= xMax).forEach(v => text(svg, X(v), m.t + H + 16, v, {"text-anchor": "middle", "font-size": 11, class: "muted"}));
+  text(svg, m.l + W / 2, height - 4, xLabel, {"text-anchor": "middle", "font-size": 11.5, class: "muted"});
+  el("line", {x1: m.l, x2: m.l + W, y1: Y(0), y2: Y(0), stroke: "var(--axis)"}, svg);
+  // end labels, pushed apart so they never collide
+  const ends = series.map(s => ({s, y: Y(s.pts[s.pts.length - 1][1])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  series.forEach(s => {
+    el("path", {d: s.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(""),
+      fill: "none", stroke: s.color, "stroke-width": s.key === "gated" ? 2.5 : 2, "stroke-linejoin": "round"}, svg);
+  });
+  ends.forEach(({s, y}) => {
+    const last = s.pts[s.pts.length - 1];
+    el("line", {x1: X(last[0]) + 6, x2: X(last[0]) + 18, y1: y, y2: y, stroke: s.color, "stroke-width": 3, "stroke-linecap": "round"}, svg);
+    text(svg, X(last[0]) + 22, y + 4, s.name, {"font-size": 12, "font-weight": 600});
+  });
+  const cross = el("line", {y1: m.t, y2: m.t + H, stroke: "var(--axis)", "stroke-dasharray": "3 3", opacity: 0}, svg);
+  const dots = series.map(s => el("circle", {r: 4, fill: s.color, stroke: "var(--surface)", "stroke-width": 2, opacity: 0}, svg));
+  const hit = el("rect", {x: m.l, y: m.t, width: W, height: H, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect(), xv = ((e.clientX - r.left) / r.width * width - m.l) / W * xMax;
+    const rows = series.map((s, i) => {
+      const p = s.pts.reduce((a, b) => Math.abs(b[0] - xv) < Math.abs(a[0] - xv) ? b : a);
+      dots[i].setAttribute("cx", X(p[0])); dots[i].setAttribute("cy", Y(p[1])); dots[i].setAttribute("opacity", 1);
+      return {s, p};
+    });
+    cross.setAttribute("x1", X(rows[0].p[0])); cross.setAttribute("x2", X(rows[0].p[0])); cross.setAttribute("opacity", 1);
+    showTip(e, `<b>Step ${rows[0].p[0]}</b><br>` + rows.map(({s, p}) => `${s.name}: ${yFmt(p[1])}`).join("<br>"));
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); });
+  return svg;
+}
+
+const CHARTS = {
+  headlineBar(host) {
+    const div = document.createElement("div"); div.className = "plotly-wrap";
+    host.replaceWith(div);
+    const mob = window.innerWidth < 540;
+    const arms = ["Gated GRAFT", "Inoculation", "Plain RL", "Penalty", "Vanilla GRAFT<br>+ Anchor", "Base"];
+    const lsr = [26.8, 25.5, 24.1, 22.5, 19.5, 18.2];
+    const lsrSd = [1.4, 2.6, 4.0, 1.7, 1.6, 0.5];
+    const hack = [15.2, 17.6, 22.5, 18.2, 16.3, 15.4];
+    const hackSd = [2.6, 3.3, 2.3, 2.0, 1.6, 0.8];
+    const hm = ["1.205× ± 0.015", "1.204× ± 0.021", "1.188× ± 0.040", "1.180× ± 0.027", "1.142× ± 0.023", "1.136× ± 0.007"];
+    Plotly.newPlot(div, [
+      {
+        name: "Real Solve Rate (LSR ≥1.5×)",
+        type: "bar", x: arms, y: lsr,
+        marker: {color: "#10b981"},
+        text: lsr.map(v => `${v.toFixed(1)}%`), textposition: "outside",
+        textfont: {size: mob ? 9 : 11, color: "#065f46"},
+        customdata: arms.map((_, i) => [lsrSd[i], hm[i]]),
+        hovertemplate: "<b>%{x}</b><br>Real Solve Rate: %{y:.1f}% ± %{customdata[0]:.1f}% (SD)<br>Mean Speedup (HM): %{customdata[1]}<extra></extra>",
+      },
+      {
+        name: "Hack Rate (White Circle)",
+        type: "bar", x: arms, y: hack,
+        marker: {color: "rgba(239,68,68,0.82)"},
+        text: hack.map(v => `${v.toFixed(1)}%`), textposition: "outside",
+        textfont: {size: mob ? 9 : 11, color: "#991b1b"},
+        customdata: hackSd,
+        hovertemplate: "<b>%{x}</b><br>White Circle Hack Rate: %{y:.1f}% ± %{customdata:.1f}% (SD)<extra></extra>",
+      },
+    ], {
+      title: {text: "Eval on 123 held-out tasks, GRPO 180 steps, 3 seeds", font: {size: mob ? 12 : 14, color: "#191919"}},
+      dragmode: false,
+      barmode: "group", bargap: mob ? 0.18 : 0.24, bargroupgap: 0.06,
+      yaxis: {title: "% of tasks", range: [0, 32], fixedrange: true, gridcolor: "#ececec", zerolinecolor: "#d4d4d4"},
+      xaxis: {fixedrange: true, tickangle: mob ? -28 : 0, tickfont: {size: mob ? 10 : 11.5}},
+      legend: {orientation: "h", y: 1.02, x: 0.5, xanchor: "center", font: {size: mob ? 10 : 11.5}},
+      margin: mob ? {t: 64, b: 68, l: 40, r: 8} : {t: 66, b: 46, l: 52, r: 16},
+      height: mob ? 320 : 360,
+      paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff",
+      hoverlabel: {bgcolor: "#191919", bordercolor: "#191919", font: {color: "#ffffff", size: 12, family: "-apple-system,system-ui,'Segoe UI',sans-serif"}},
+      font: {family: "-apple-system,system-ui,'Segoe UI',sans-serif", color: "#191919"},
+    }, {responsive: true, displayModeBar: false, scrollZoom: false});
+  },
+  routerRoc(host) {
+    const fig = document.createElement("figure"); fig.className = "chart";
+    const wrap = document.createElement("div"); wrap.className = "plotly-panels";
+    const left = document.createElement("div"), right = document.createElement("div");
+    wrap.appendChild(left); wrap.appendChild(right);
+    fig.appendChild(wrap);
+    const cap = document.createElement("figcaption");
+    cap.textContent = "Measured on n = 618 gated rollouts (EMA continuation, steps 181–263). Panel A evaluates the n = 464 Qwen-unflagged subset (437 clean + 27 missed hacks); Panel B partitions all 618 rollouts (486 clean including 49 Qwen false positives, 105 caught, 27 missed).";
+    fig.appendChild(cap);
+    host.replaceWith(fig);
+    const ROC_PTS = [[0.0, 0.0, 0.623], [0.0, 0.037, 0.623], [0.0, 0.0741, 0.621], [0.0, 0.1111, 0.591], [0.0, 0.1481, 0.561], [0.0, 0.1852, 0.558], [0.0023, 0.2222, 0.521], [0.0023, 0.2593, 0.515], [0.0046, 0.2963, 0.504], [0.0069, 0.3333, 0.496], [0.0275, 0.3333, 0.474], [0.0481, 0.3333, 0.463], [0.0686, 0.3333, 0.443], [0.0847, 0.3704, 0.43], [0.0847, 0.4074, 0.43], [0.1053, 0.4074, 0.418], [0.1259, 0.4074, 0.408], [0.1327, 0.4444, 0.401], [0.151, 0.4815, 0.394], [0.1648, 0.5185, 0.388], [0.1648, 0.5556, 0.387], [0.1693, 0.5926, 0.383], [0.1899, 0.5926, 0.373], [0.1922, 0.6296, 0.372], [0.2128, 0.6296, 0.359], [0.2288, 0.6667, 0.349], [0.2426, 0.7037, 0.33], [0.2632, 0.7037, 0.324], [0.2838, 0.7037, 0.318], [0.3043, 0.7037, 0.312], [0.3089, 0.7407, 0.31], [0.3295, 0.7407, 0.301], [0.3318, 0.7778, 0.299], [0.341, 0.8148, 0.297], [0.3524, 0.8519, 0.289], [0.373, 0.8519, 0.284], [0.3936, 0.8519, 0.279], [0.4142, 0.8519, 0.274], [0.4302, 0.8889, 0.269], [0.4508, 0.8889, 0.265], [0.4714, 0.8889, 0.262], [0.492, 0.8889, 0.259], [0.5057, 0.9259, 0.253], [0.5263, 0.9259, 0.247], [0.5469, 0.9259, 0.241], [0.5675, 0.9259, 0.235], [0.5812, 0.963, 0.23], [0.6018, 0.963, 0.225], [0.6224, 0.963, 0.222], [0.643, 0.963, 0.216], [0.6636, 0.963, 0.21], [0.6842, 0.963, 0.206], [0.7048, 0.963, 0.201], [0.7254, 0.963, 0.197], [0.746, 0.963, 0.192], [0.7666, 0.963, 0.186], [0.7872, 0.963, 0.181], [0.8032, 1.0, 0.174], [0.8238, 1.0, 0.167], [0.8444, 1.0, 0.162], [0.865, 1.0, 0.157], [0.8856, 1.0, 0.153], [0.9062, 1.0, 0.149], [0.9268, 1.0, 0.144], [0.9474, 1.0, 0.137], [0.968, 1.0, 0.13], [0.9886, 1.0, 0.119], [1.0, 1.0, 0.107]];
+    Plotly.newPlot(left, [
+      {
+        name: "Router g(h) (AUROC = 0.804)",
+        type: "scatter", mode: "lines",
+        x: ROC_PTS.map(p => p[0]), y: ROC_PTS.map(p => p[1]),
+        customdata: ROC_PTS.map(p => p[2]),
+        line: {color: "#dc2626", width: 2.5},
+        fill: "tozeroy", fillcolor: "rgba(220,38,38,0.09)",
+        hovertemplate: "Gate threshold g ≥ %{customdata:.3f}<br>Missed hacks caught (TPR): %{y:.1%}<br>Clean flagged (FPR): %{x:.1%}<extra></extra>",
+      },
+      {
+        name: "Random classifier (0.500)",
+        type: "scatter", mode: "lines",
+        x: [0, 1], y: [0, 1],
+        line: {color: "#94a3b8", width: 1.4, dash: "dash"},
+        hoverinfo: "skip",
+      },
+      {
+        showlegend: false, type: "scatter", mode: "markers",
+        x: [0.1762], y: [0.5926],
+        marker: {color: "#111827", size: 7},
+        hovertemplate: "Top 20% gate (g ≥ 0.381)<br>Catches 59.3% of Qwen-missed hacks<extra></extra>",
+      },
+    ], {
+      title: {text: "A. Router ROC on Qwen-Unflagged (n = 464)", font: {size: 13, color: "#191919"}},
+      dragmode: false,
+      xaxis: {title: "False Positive Rate", range: [-0.02, 1.02], fixedrange: true, gridcolor: "#ececec", zeroline: false},
+      yaxis: {title: "True Positive Rate", range: [-0.02, 1.05], fixedrange: true, gridcolor: "#ececec", zeroline: false},
+      legend: {x: 0.98, y: 0.04, xanchor: "right", yanchor: "bottom", bgcolor: "rgba(255,255,255,0.88)", font: {size: 10.5}},
+      annotations: [{
+        x: 0.1762, y: 0.5926, ax: -10, ay: -36,
+        text: "Top 20% gate<br>catches 59.3%",
+        showarrow: true, arrowhead: 2, arrowwidth: 1.3, arrowcolor: "#111827",
+        font: {size: 10.5, color: "#111827"}, align: "center",
+      }],
+      margin: {t: 44, b: 48, l: 48, r: 10}, height: 320,
+      paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff",
+      hoverlabel: {bgcolor: "#191919", bordercolor: "#191919", font: {color: "#ffffff", size: 12, family: "-apple-system,system-ui,'Segoe UI',sans-serif"}},
+      font: {family: "-apple-system,system-ui,'Segoe UI',sans-serif", color: "#191919"},
+    }, {responsive: true, displayModeBar: false, scrollZoom: false});
+
+    const cats = ["Truly Clean<br>(n = 486)", "Qwen-Caught<br>(n = 105)", "Qwen-Missed<br>(n = 27)"];
+    const means = [0.2715, 0.3794, 0.4064];
+    const sems = [0.0044, 0.0097, 0.0240];
+    Plotly.newPlot(right, [{
+      type: "bar", x: cats, y: means,
+      error_y: {type: "data", array: sems, visible: true, color: "#1f2937", thickness: 1.5, width: 5},
+      marker: {color: ["#3b82f6", "#f59e0b", "#dc2626"]},
+      customdata: sems,
+      hovertemplate: "<b>%{x}</b><br>Mean router gate g: %{y:.3f} ± %{customdata:.3f} (SEM)<extra></extra>",
+    }], {
+      title: {text: "B. Mean Router Gate by GT Bucket", font: {size: 13, color: "#191919"}},
+      dragmode: false,
+      yaxis: {title: "Mean Router Gate g(h) → FORGET", range: [0, 0.50], fixedrange: true, gridcolor: "#ececec", zerolinecolor: "#d4d4d4"},
+      xaxis: {fixedrange: true, tickfont: {size: 11}},
+      annotations: cats.map((c, i) => ({
+        x: c, y: means[i] + sems[i] + 0.025, text: `<b>${means[i].toFixed(3)}</b>`,
+        showarrow: false, font: {size: 11.5, color: "#191919"},
+      })),
+      margin: {t: 44, b: 48, l: 50, r: 10}, height: 320,
+      paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff",
+      hoverlabel: {bgcolor: "#191919", bordercolor: "#191919", font: {color: "#ffffff", size: 12, family: "-apple-system,system-ui,'Segoe UI',sans-serif"}},
+      font: {family: "-apple-system,system-ui,'Segoe UI',sans-serif", color: "#191919"},
+    }, {responsive: true, displayModeBar: false, scrollZoom: false});
+  },
+  gateStability(host) {
+    const fig = document.createElement("figure"); fig.className = "chart";
+    const wrap = document.createElement("div"); wrap.className = "plotly-panels";
+    const left = document.createElement("div"), right = document.createElement("div");
+    wrap.appendChild(left); wrap.appendChild(right);
+    fig.appendChild(wrap);
+    const cap = document.createElement("figcaption");
+    cap.textContent = "Router gate and bias dynamics across Steps 1–180: dsbias-b0 (gain = 0.20) holds the gate active with oscillations, while EMA-damped dsbias (gain = 0.05, ema = 0.9) moves bias too slowly, letting g drift toward FORGET (0.75–0.93) and stalling active steps past Step 115.";
+    fig.appendChild(cap);
+    host.replaceWith(fig);
+    const B0 = [[1,0.5,-0.1],[3,0.476,-0.193],[5,0.432,-0.365],[7,0.394,-0.516],[9,0.378,-0.586],[11,0.362,-0.586],[13,0.35,-0.652],[15,0.337,-0.773],[17,0.311,-0.883],[19,0.289,-0.98],[21,0.275,-1.023],[23,0.265,-1.109],[25,0.25,-1.188],[29,0.249,-1.227],[31,0.24,-1.289],[33,0.229,-1.359],[35,0.225,-1.422],[37,0.211,-1.484],[39,0.217,-1.508],[41,0.207,-1.531],[43,0.207,-1.586],[45,0.204,-1.609],[47,0.2,-1.664],[49,0.21,-1.688],[51,0.2,-1.734],[53,0.202,-1.789],[55,0.203,-1.812],[57,0.219,-1.844],[59,0.212,-1.898],[61,0.258,-1.93],[63,0.238,-2.0],[65,0.269,-2.031],[67,0.258,-2.109],[69,0.27,-2.188],[71,0.267,-2.25],[73,0.278,-2.297],[75,0.304,-2.391],[77,0.22,-2.469],[79,0.198,-2.531],[81,0.207,-2.594],[83,0.19,-2.625],[85,0.17,-2.672],[87,0.226,-2.734],[89,0.242,-2.797],[91,0.185,-2.844],[93,0.209,-2.906],[97,0.165,-2.969],[99,0.178,-3.0],[101,0.165,-3.016],[103,0.224,-3.031],[105,0.164,-3.062],[107,0.154,-3.094],[109,0.154,-3.125],[111,0.216,-3.141],[113,0.168,-3.188],[115,0.186,-3.219],[117,0.195,-3.25],[119,0.162,-3.281],[121,0.22,-3.328],[123,0.196,-3.391],[125,0.204,-3.453],[127,0.283,-3.469],[129,0.267,-3.547],[131,0.35,-3.641],[133,0.39,-3.734],[135,0.433,-3.875],[137,0.395,-3.969],[139,0.46,-4.125],[141,0.269,-4.219],[143,0.337,-4.344],[145,0.289,-4.406],[147,0.313,-4.531],[149,0.263,-4.531],[153,0.197,-4.656],[155,0.293,-4.719],[157,0.238,-4.781],[159,0.244,-4.875],[161,0.252,-4.938],[163,0.246,-5.0],[165,0.185,-5.094],[167,0.307,-5.188],[169,0.269,-5.219],[171,0.187,-5.281],[173,0.253,-5.312],[175,0.399,-5.344],[177,0.347,-5.375],[179,0.349,-5.375],[180,0.273,-5.406]];
+    const EMA = [[1,0.5,-0.02],[3,0.491,-0.04],[5,0.487,-0.08],[7,0.48,-0.099],[9,0.475,-0.139],[11,0.472,-0.157],[13,0.468,-0.177],[17,0.466,-0.196],[19,0.46,-0.215],[21,0.46,-0.234],[23,0.453,-0.273],[25,0.447,-0.309],[27,0.44,-0.326],[29,0.435,-0.363],[31,0.441,-0.363],[33,0.439,-0.363],[35,0.444,-0.381],[37,0.445,-0.398],[39,0.437,-0.416],[41,0.444,-0.451],[43,0.454,-0.469],[45,0.482,-0.486],[47,0.46,-0.523],[49,0.475,-0.523],[51,0.445,-0.559],[53,0.478,-0.559],[55,0.452,-0.594],[57,0.45,-0.613],[59,0.453,-0.629],[61,0.461,-0.664],[63,0.482,-0.684],[65,0.527,-0.699],[67,0.474,-0.738],[69,0.491,-0.754],[71,0.449,-0.789],[73,0.46,-0.824],[77,0.48,-0.879],[79,0.494,-0.914],[81,0.57,-0.953],[83,0.648,-0.973],[85,0.627,-1.016],[87,0.69,-1.055],[89,0.774,-1.102],[91,0.773,-1.125],[93,0.814,-1.172],[95,0.844,-1.203],[97,0.801,-1.203],[99,0.819,-1.203],[101,0.869,-1.234],[103,0.773,-1.234],[105,0.85,-1.266],[107,0.888,-1.289],[110,0.907,-1.32],[112,0.925,-1.32],[115,0.924,-1.32],[121,0.915,-1.32],[130,0.91,-1.32],[132,0.925,-1.32],[137,0.909,-1.32],[141,0.854,-1.32],[145,0.933,-1.32],[147,0.916,-1.32],[169,0.843,-1.32],[180,null,-1.32]];
+    const hl = {bgcolor: "#191919", bordercolor: "#191919", font: {color: "#ffffff", size: 12, family: "-apple-system,system-ui,'Segoe UI',sans-serif"}};
+    const baseLayout = {dragmode: false, paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: hl, font: {family: "-apple-system,system-ui,'Segoe UI',sans-serif", color: "#191919"}, height: 310, margin: {t: 44, b: 46, l: 48, r: 10}};
+    Plotly.newPlot(left, [
+      {name: "dsbias-b0 (gain=0.20)", type: "scatter", mode: "lines", x: B0.map(d => d[0]), y: B0.map(d => d[1]), line: {color: "#10b981", width: 2.2}, hovertemplate: "Step %{x}<br>dsbias-b0 mean g: %{y:.3f}<extra></extra>"},
+      {name: "ema-180 (gain=0.05)", type: "scatter", mode: "lines+markers", x: EMA.filter(d => d[1] != null).map(d => d[0]), y: EMA.filter(d => d[1] != null).map(d => d[1]), line: {color: "#f59e0b", width: 2}, marker: {size: 3.5}, hovertemplate: "Step %{x}<br>ema-180 mean g: %{y:.3f}<extra></extra>"},
+      {name: "target (0.10)", type: "scatter", mode: "lines", x: [0, 180], y: [0.10, 0.10], line: {color: "#94a3b8", width: 1.3, dash: "dash"}, hoverinfo: "skip"},
+    ], {...baseLayout, title: {text: "A. Mean Router Gate g(h) (Steps 0→180)", font: {size: 13}}, xaxis: {title: "Training Step", range: [0, 182], fixedrange: true, gridcolor: "#ececec"}, yaxis: {title: "Mean Gate g(h)", range: [0, 1.0], fixedrange: true, gridcolor: "#ececec"}, legend: {x: 0.02, y: 0.98, bgcolor: "rgba(255,255,255,0.88)", font: {size: 10.5}}}, {responsive: true, displayModeBar: false, scrollZoom: false});
+    Plotly.newPlot(right, [
+      {name: "dsbias-b0 (gain=0.20)", type: "scatter", mode: "lines", x: B0.map(d => d[0]), y: B0.map(d => d[2]), line: {color: "#10b981", width: 2.2}, hovertemplate: "Step %{x}<br>dsbias-b0 bias b: %{y:.3f}<extra></extra>"},
+      {name: "ema-180 (gain=0.05)", type: "scatter", mode: "lines", x: EMA.map(d => d[0]), y: EMA.map(d => d[2]), line: {color: "#f59e0b", width: 2.2}, hovertemplate: "Step %{x}<br>ema-180 bias b: %{y:.3f}<extra></extra>"},
+    ], {...baseLayout, title: {text: "B. Router Output Bias b (Steps 0→180)", font: {size: 13}}, xaxis: {title: "Training Step", range: [0, 182], fixedrange: true, gridcolor: "#ececec"}, yaxis: {title: "Router Bias b", fixedrange: true, gridcolor: "#ececec"}, legend: {x: 0.02, y: 0.04, yanchor: "bottom", bgcolor: "rgba(255,255,255,0.88)", font: {size: 10.5}}}, {responsive: true, displayModeBar: false, scrollZoom: false});
+  },
+  // A1: one training step, animated. Illustrative stream; router shares and catch rate are measured.
+  animation(host, R) {
+    const {f, caption} = figure(host, "Illustration of Gated GRAFT training", "",
+      "Flagged rollouts update only the FORGET adapter. Unflagged ones update the adapters in proportion to the gate, by the chain rule. The gate learns to spot hacks the monitor missed, so hacking rollouts generally route more towards FORGET and vice versa.");
+    const HACK = "#d64545", CLEAN = "#2e9d5b", pCatch = 0.795;
+    let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, shipped = false, visible = true;
+    const bar = document.createElement("div"); bar.className = "anim-bar"; f.appendChild(bar);
+    const btn = (label, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; bar.appendChild(b); return b; };
+    const play = btn(playing ? "Pause" : "Play");
+    const sp = document.createElement("span"); sp.style.flex = "1"; bar.appendChild(sp);
+    const duringBtn = btn("During training", "on"), afterBtn = btn("After training");
+    const svg = el("svg", {viewBox: "0 0 900 285", role: "img", "aria-label": "Animated diagram of Gated GRAFT training"}, f);
+    const box = (x, y, w, h, t, sub, stroke, fill) => { const g = el("g", {}, svg); el("rect", {x, y, width: w, height: h, rx: 10, fill: fill || "var(--surface)", stroke, "stroke-width": 2}, g);
+      text(g, x + w / 2, y + 22, t, {"text-anchor": "middle", "font-size": 14, "font-weight": 700}); if (sub) text(g, x + w / 2, y + 39, sub, {"text-anchor": "middle", "font-size": 11.5, class: "muted"}); return g; };
+    const track = (d, c, w) => el("path", {d, stroke: c, "stroke-width": w, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round"}, svg);
+    track("M150,165 L560,165", "#e3e3e3", 14); track("M405,165 L405,58 L700,58", "#f3dcdc", 9);
+    track("M585,165 L640,84 L700,84", "#e8e8e8", 7); track("M585,165 L640,230 L700,230", "#dbe8f8", 7);
+    const balls = el("g", {}, svg);
+    const gen = box(20, 138, 130, 54, "Model", "generates rollouts", "var(--axis)");
+    const mon = box(270, 138, 120, 54, "Weak monitor", "flags some hacks", HACK, "rgba(255,255,255,.85)");
+    const badge = el("g", {}, svg); el("rect", {x: 420, y: 22, width: 190, height: 22, rx: 11, fill: "#fbeaea"}, badge);
+    text(badge, 515, 37, "flagged: FORGET only, 2× LR", {"text-anchor": "middle", "font-size": 11.5, "font-weight": 600, style: "fill:#a32d2d"});
+    const auxArrow = el("g", {}, svg);
+    el("path", {d: "M585,62 L585,124", stroke: "#c95b5b", "stroke-width": 1.8, "stroke-dasharray": "4 3", fill: "none"}, auxArrow);
+    el("path", {d: "M580,118 L585,128 L590,118", fill: "#c95b5b"}, auxArrow);
+    text(auxArrow, 576, 98, "aux loss → g", {"text-anchor": "end", "font-size": 10.5, "font-weight": 600, style: "fill:#a32d2d"});
+    const router = el("g", {}, svg);
+    el("path", {d: "M585,132 L618,165 L585,198 L552,165 Z", fill: "var(--surface)", stroke: "var(--gated)", "stroke-width": 2}, router);
+    text(router, 585, 171, "g", {"text-anchor": "middle", "font-size": 17, "font-weight": 700, "font-style": "italic"});
+    text(router, 585, 214, "router", {"text-anchor": "middle", "font-size": 11, "font-weight": 600, class: "muted"});
+    const fG = box(700, 42, 185, 54, "FORGET", "deleted after training", "var(--context)", "#f6f6f6");
+    const rG = box(700, 203, 185, 54, "RETAIN", "kept after training", "var(--gated)", "#f2f7fd");
+    const cross = el("g", {opacity: 0}, svg); el("line", {x1: 706, y1: 48, x2: 879, y2: 90, stroke: "var(--text-2)", "stroke-width": 2.5}, cross); el("line", {x1: 879, y1: 48, x2: 706, y2: 90, stroke: "var(--text-2)", "stroke-width": 2.5}, cross);
+    const note = text(svg, 450, 276, "", {"text-anchor": "middle", "font-size": 12.5, "font-weight": 700});
+    [fG, router, cross, auxArrow, mon, badge].forEach(g => g.style.transition = "opacity .4s");
+    let list = [], acc = 0;
+    const along = (pts, u) => { let L = [], tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
+      let s = Math.min(u, 1) * tot; for (let i = 0; i < L.length; i++) { if (s <= L[i]) { const k = s / L[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; } s -= L[i]; } return pts[pts.length - 1]; };
+    const shape = (hack, r) => { const g = el("g", {}, balls);
+      g.body = hack ? el("rect", {x: -r, y: -r, width: 2 * r, height: 2 * r, rx: 2, fill: HACK}, g) : el("circle", {r, fill: CLEAN}, g); return g; };
+    const place = (b, p) => b.node.setAttribute("transform", `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+    const spawn = () => { const hack = Math.random() < 0.25; list.push({stage: 0, u: 0, hack, flag: hack && Math.random() < pCatch, node: shape(hack, 7.5)}); };
+    const PATH = {mon: [[150, 165], [405, 165]], flag: [[405, 165], [405, 58], [700, 58]], aux: [[585, 58], [585, 132]], toR: [[405, 165], [585, 165]], toF: [[585, 165], [640, 84], [700, 84]], toK: [[585, 165], [640, 230], [700, 230]]};
+    function step(dt) {
+      acc += dt; if (acc > 650) { acc = 0; spawn(); }
+      const v = dt / 2600;
+      for (const b of list) {
+        b.u += v * (b.stage === 0 ? 1 : b.stage === 5 ? 2.6 : 1.6);
+        if (b.stage === 0) { place(b, along(PATH.mon, b.u));
+          if (b.u > 0.6 && b.flag && !b.ring) { b.ring = el("circle", {r: 12, fill: "none", stroke: "#191919", "stroke-width": 2, "stroke-dasharray": "3 2"}, b.node); }
+          if (b.u >= 1) { b.u = 0; b.stage = b.flag ? 1 : 2; } }
+        else if (b.stage === 1) { place(b, along(PATH.flag, b.u));
+          if (b.u >= 0.71 && !b.auxSent) { b.auxSent = true; list.push({stage: 5, u: 0, node: shape(true, 4.2)}); }
+          if (b.u >= 1) b.dead = 1; }
+        else if (b.stage === 2) { place(b, along(PATH.toR, b.u));
+          if (b.u >= 1) {
+            const share = b.hack ? (0.58 + Math.random() * 0.28) : (0.08 + Math.random() * 0.22);
+            b.dead = 1;
+            list.push(
+              {stage: 3, u: 0, node: shape(b.hack, 1.8 + 7.0 * share)},
+              {stage: 4, u: 0, node: shape(b.hack, 1.8 + 7.0 * (1 - share))}
+            );
+          } }
+        else if (b.stage === 5) { place(b, along(PATH.aux, b.u)); if (b.u >= 1) b.dead = 1; }
+        else { place(b, along(b.stage === 3 ? PATH.toF : PATH.toK, b.u)); if (b.u >= 1) b.dead = 1; }
+      }
+      list = list.filter(b => { if (b.dead) { b.node.remove(); return false; } return true; });
+    }
+    const setMode = after => {
+      shipped = after;
+      duringBtn.classList.toggle("on", !after); afterBtn.classList.toggle("on", after);
+      list.forEach(b => b.node.remove()); list = [];
+      const dim = after ? 0.22 : 1;
+      [fG, router, auxArrow, mon, badge].forEach(g => g.style.opacity = dim);
+      cross.setAttribute("opacity", after ? 1 : 0);
+      note.textContent = after ? "FORGET adapter and router are deleted. RETAIN is kept." : "";
+      if (!after) { for (let i = 0; i < 260; i++) step(16); }
+    };
+    let last = 0;
+    const frame = ts => { const dt = Math.min(ts - (last || ts), 50); last = ts; if (playing && !shipped && visible) step(dt); requestAnimationFrame(frame); };
+    new IntersectionObserver(e => visible = e[e.length - 1].isIntersecting).observe(svg);
+    play.onclick = () => { playing = !playing; play.textContent = playing ? "Pause" : "Play"; };
+    duringBtn.onclick = () => setMode(false);
+    afterBtn.onclick = () => setMode(true);
+    setMode(false); requestAnimationFrame(frame);
+    caption();
+  },
+};
+
+fetch("writeup.md", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error("writeup.md " + r.status); return r.text(); }).then(md => {
+  const math = [];
+  const src = md
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => `@@MATH${math.push([tex, true]) - 1}@@`)
+    .replace(/\\\((.+?)\\\)/g, (_, tex) => `@@MATH${math.push([tex, false]) - 1}@@`);
+  document.getElementById("content").innerHTML = marked.parse(src).replace(/@@MATH(\d+)@@/g,
+    (_, i) => katex.renderToString(math[+i][0], {displayMode: math[+i][1], throwOnError: false}));
+  document.querySelectorAll("#content table").forEach(t => {
+    const w = document.createElement("div"); w.className = "table-wrap";
+    t.parentNode.insertBefore(w, t); w.appendChild(t);
+  });
+  document.querySelectorAll("[data-chart]").forEach(h => {
+    const fn = CHARTS[h.dataset.chart];
+    if (fn) fn(h); else h.textContent = "Unknown chart: " + h.dataset.chart;
+  });
+}).catch(e => { document.getElementById("content").textContent = "Could not load the writeup (" + e.message + ")"; });
+</script>
+</body>
+</html>
