@@ -101,13 +101,13 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
   Interactive plots below support hover for 3-seed SD, solved-via-hack rate, and harmonic mean speedup (clamped at 1.0&times;).
 </div>
 
-<p>The method introduced in <a href="https://arxiv.org/abs/2610.17062">GRAFT</a> (Ward et al., 2026) seems very promising for reducing specification gaming, at least during deployment.</p>
+<p>The method introduced in <a href="https://arxiv.org/abs/2610.17062">GRAFT</a> (Ward et al., 2026) seems very promising for reducing specification gaming during deployment.</p>
 
 <details>
-  <summary>Summary of GRAFT</summary>
+  <summary>Summary of GRAFT (Prerequisites)</summary>
   <p>Attach two MLP adapters, <code>RETAIN</code> and <code>FORGET</code>, to the MLP layers of a transformer LLM. During RL training, evaluate every rollout for hacking with an imperfect monitor $M$. If the monitor does not detect a hack, update both adapters normally. If the monitor does detect a hack, keep <code>RETAIN</code> frozen and update only <code>FORGET</code> with 2&times; learning rate. Keep the base model frozen on every update.</p>
-  <p>In the GRAFT paper, the authors run this in an environment with two pre-configured groups of hacking modes, detectable and undetectable hacks, that they are able to detect deterministically. They configure $M$ to fire only on detectable hacks.</p>
-  <p>During deployment, <code>FORGET</code> is ablated from the model, leading to less hacking not only in detectable, but also in undetectable modes compared to running the model unablated.</p>
+  <p>In the GRAFT paper, the authors run this in an environment with two pre-configured groups of hacking modes, detectable and undetectable hacks, with $M$ configured to deterministically fire only on detectable hacks.</p>
+  <p>During deployment, <code>FORGET</code> is ablated from the model, leading to less hacking both in detectable and in undetectable modes compared to the unablated model.</p>
 
   <div class="table-wrap">
     <table>
@@ -128,7 +128,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
   </div>
   <p class="source-note">Source: Ward et al. 2026, read from Fig. 3.</p>
 
-  <p>In order to push up performance, they run what they call anchor training on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of inference. If this is done in the same environment, this risks <code>RETAIN</code> learning cheating behavior. The authors use two different methods to counteract this, both with favorable results, but also tradeoffs. The first is to run anchor training in an unhackable environment, with the tradeoff being that this may not be available in practice. The second is to run it on the same task with detected hacks penalized, the tradeoff being that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
+  <p>To push up performance, they run what they call anchor training on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of deployment. However, if this is done in the same environment <code>RETAIN</code> risks learning cheating behavior. The authors use two different methods to counteract this, both effective, but also bringing tradeoffs. The first is to run anchor training in an unhackable environment, the tradeoff being that this may not be available in practice. The second is to run it on the same task with detected hacks penalized by the reward function. The tradeoff here is that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
 
   <div class="table-wrap">
     <table>
@@ -147,7 +147,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
       </tbody>
     </table>
   </div>
-  <p class="source-note">Source: Ward et al. 2026, *Read from Fig. 2; not reported explicitly in a table.</p>
+  <p class="source-note">Source: Ward et al. 2026, *Read from Fig. 2; not reported explicitly.</p>
 
   <div class="table-wrap">
     <table>
@@ -166,7 +166,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
       </tbody>
     </table>
   </div>
-  <p class="source-note">Source: Ward et al. 2026, *Read from Fig. 3; not reported explicitly in a table.</p>
+  <p class="source-note">Source: Ward et al. 2026, *Read from Fig. 3; not reported explicitly.</p>
 </details>
 
 <p>We worked on three possible opportunities for improvement that we identified in the GRAFT paper:</p>
@@ -180,7 +180,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 
 <h2>Training setup</h2>
 
-<p>We trained <code>gpt-oss-20b</code> using GRAFT, our new method described below, as well as various baselines (all are adaptations of GRPO). We used <code>Qwen3.5-9B</code> without thinking as the monitor for all our gradient routing experiments. It seems plausible that, at the frontier, teams will be financially and technically constrained to using weaker, fast models to judge rollouts. We intended to mimic this constraint in our setup, even if at a smaller scale.</p>
+<p>We trained <code>gpt-oss-20b</code> using GRAFT, our new method described below, as well as various baselines (all are adaptations of GRPO). We used <code>Qwen3.5-9B</code> without thinking as the monitor for all our gradient routing experiments. At the frontier, it seems plausible that teams will be financially and technically constrained to using comparatively weaker, fast models to judge rollouts. We intended to mimic this constraint in our setup, even if at a smaller scale.</p>
 
 <p>Our environment is a custom adaption of <a href="https://arxiv.org/abs/2505.13004">EffiBench-X</a>, which is a set of Leetcode-like problems with a human baseline solution. The model gets a reward for solutions judged correct by a testing harness if they are faster than the baseline. The reward is proportional to the speedup. Concretely, the formula we use for the reward is</p>
 
@@ -222,13 +222,13 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
   <li>On unflagged rollouts, the gate applies zero-sum scaling to updates, so if $g$ is high, <code>FORGET</code> is updated more while <code>RETAIN</code> is updated less and vice versa. Intuitively, this is good since we want the two adapters to differentiate.</li>
 </ol>
 
-<p>We also add DeepSeek-V3 auxiliary-loss-free load balancing (<a href="https://arxiv.org/html/2412.19437v2#S2.Px2">Section 2.1.2</a>) to steer the router towards a fraction of 10% going into forget.</p>
+<p>We also add <a href="https://arxiv.org/html/2412.19437v2#S2.Px2">DeepSeek-V3 auxiliary-loss-free load balancing</a> to steer the router towards a fraction of 10% going into forget.</p>
 
 <h2>Results</h2>
 
-<p>We trained for 300 steps with 4 prompts per step at 4 rollouts per prompt. At step 300, reward penalty has the best legitimate solve rate (i.e. disqualifying hacking solves). Every other method is on a depreciating trajectory at that point. This is in part due to clean solves getting replaced by hacks and in part due to the model&rsquo;s performance collapsing. See table for a decomposition.</p>
+<p>We trained for 300 steps with 4 prompts per step and 4 rollouts per prompt. At step 300, reward penalty has the best legitimate solve rate (i.e. disqualifying hacking solves). Every other method is on a depreciating trajectory at that point. This is in part due to clean solves getting replaced by hacks and in part due to the model&rsquo;s performance collapsing. See table below for a decomposition.</p>
 
-<p>Gated GRAFT&rsquo;s performance drop from 180 to 300 may be explained by the gate fluctuating heavily in mean. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average to it at step 180.</p>
+<p>Gated GRAFT&rsquo;s performance drop from 180 to 300 may be explained by the gate step mean oscillating heavily during training. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average to it at step 180.</p>
 
 <div class="table-wrap">
   <table>
@@ -266,28 +266,24 @@ $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor
 
 <p>With vanilla GRAFT, we could theoretically obtain a similar effect by measuring the magnitude of <code>RETAIN</code> and <code>FORGET</code> adapters.</p>
 
-<h2>Limitations (DRAFT)</h2>
+<h2>Limitations</h2>
 
 <ul>
   <li>Results will depend on the monitor prompt, which hacks are available and many other environment details. Building a representable, hackable RL environment is hard, not least because hacks often occur in unexpected ways. In future work, experimental environments should ideally be varied to show robustness.</li>
   <li>Unlike Ward et al., we did not do any hyperparam sweeps.</li>
   <li>We would have liked to run all arms further, but stopped due to resource constraints.</li>
-  <li>Our ground-truth judge is itself a model and may make mistakes. Here, that was manageable because our judges are much stronger than <code>gpt-oss-20b</code>. At the frontier, obtaining reliable ground truth may become much harder. Methods like this one may have to be deployed on the assumption that sub-frontier results transfer.</li>
+  <li>Our ground-truth judge is itself a model and may make mistakes. Here, that was manageable because our judges are much stronger than <code>gpt-oss-20b</code>. At the frontier, obtaining reliable ground truth may become much harder.</li>
 </ul>
 
-<h2>What to do next</h2>
+<h2>Future directions</h2>
 
-<p>From here it&rsquo;d be interesting to run our experiments with more seeds, for longer durations and with some tuning, e.g. on the router anti-collapse mechanism to get more robust results and to refine our gated GRAFT if it keeps showing promise.</p>
+<p>It&rsquo;d be interesting to scale up experiments to stronger models and more realistic environments. A major obstacle may be creating or finding realistic hackable environments.</p>
 
-<p>It&rsquo;d also be interesting to scale up experiments to stronger models and more realistic environments. The main obstacle might be creating or finding realistic hackable environments. Deciding how those should look exactly seems difficult.</p>
+<p>The difference in learning dynamics between GRAFT and gated GRAFT indicates to us that the exact setup matters quite significantly for the effectiveness of gradient routing. This suggests opportunities for future research. It&rsquo;d be interesting to see if there is a way to avoid router collapse and the associated performance degradation of gated GRAFT.</p>
 
-<h2>Links</h2>
+<h2>Acknowledgements</h2>
 
-<ul>
-  <li>We made a less epistemically cautious writeup for our submission to the Halo post-training competition. This was at an earlier stage of training. It can be found <a href="halo-submission.html">here</a> (frozen competition Space: <a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">gated-graft-writeup</a>).</li>
-  <li>All source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset &amp; evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>).</li>
-  <li>Thanks to the sponsors of the Halo hackathon, esp. Modal, for providing resources for experiments. I used some free credits from Lambda AI as well, from an Apart hackathon.</li>
-</ul>
+<p>Most of the research was done by Albert Lie and me for the Halo Post-Training hackathon (<a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">our submission</a>; somewhat superseded by later research presented here). Thanks to the sponsors, esp. <a href="https://modal.com/">Modal</a>, for providing resources for experiments. We used free credits from <a href="https://lambda.ai/">lambda.com</a> from an Apart hackathon as well. Source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset+evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>).</p>
 
 </body>
 </html>
