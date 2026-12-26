@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Research note: reducing reward hacking with a weak neural monitor, Gated GRAFT</title>
+<title>Reducing reward hacking with a weak neural monitor</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
@@ -41,7 +41,7 @@ code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-size:.9em;color:#
 table{border-collapse:collapse;width:100%;font-size:.92em}
 th,td{border:1px solid var(--border);padding:8px 11px;text-align:left;vertical-align:top}
 th{background:var(--subtle);font-weight:600;color:#0f172a}
-.source-note{font-size:.84em;color:var(--text-2);margin:-.6em 0 1.2em}
+.source-note{font-size:.84em;color:var(--text-2);margin:-.6em 0 1.2em;font-style:italic}
 details{
   margin:1.3em 0 1.6em;
   border:1px solid var(--border);
@@ -87,23 +87,18 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
   margin:1em 0;
   overflow-x:auto;
 }
-.meta-bar{
-  font-size:.88em;
-  color:var(--text-2);
-  margin-bottom:1.6em;
-}
 </style>
 </head>
 <body>
 
-<h1>Research note: reducing reward hacking with a weak neural monitor, Gated GRAFT</h1>
+<h1>Reducing reward hacking with a weak neural monitor</h1>
 
-<p>The method introduced in <a href="https://arxiv.org/abs/2610.17062">GRAFT</a> (Ward et al., 2026) seems very promising for reducing specification gaming during deployment.</p>
+<p><a href="https://arxiv.org/abs/2610.17062">Gradient Routing Adapter Fine Tuning (GRAFT)</a>, introduced by Ward et al. (2026) is a promising method for reducing specification gaming during deployment. If unfamiliar, see summary below.</p>
 
 <details>
   <summary>Summary of GRAFT (Prerequisites)</summary>
   <p>Attach two MLP adapters, <code>RETAIN</code> and <code>FORGET</code>, to the MLP layers of a transformer LLM. During RL training, evaluate every rollout for hacking with an imperfect monitor $M$. If the monitor does not detect a hack, update both adapters normally. If the monitor does detect a hack, keep <code>RETAIN</code> frozen and update only <code>FORGET</code> with 2&times; learning rate. Keep the base model frozen on every update.</p>
-  <p>In the GRAFT paper, the authors run this in an environment with two pre-configured groups of hacking modes, detectable and undetectable hacks, with $M$ configured to deterministically fire only on detectable hacks.</p>
+  <p>In the GRAFT paper, the authors run this in an environment with two pre-configured groups of hacking modes, <em>detectable</em> and <em>undetectable</em> hacks, with $M$ configured to <em>deterministically</em> fire only on detectable hacks.</p>
   <p>During deployment, <code>FORGET</code> is ablated from the model, leading to less hacking both in detectable and in undetectable modes compared to the unablated model.</p>
 
   <div class="table-wrap">
@@ -117,15 +112,15 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
         </tr>
       </thead>
       <tbody>
-        <tr><td>GRAFT (ablated / deploy)</td><td>0%</td><td>1%</td><td>1%</td></tr>
-        <tr><td>GRAFT (unablated)</td><td>54%</td><td>37%</td><td>91%</td></tr>
-        <tr><td>Base model</td><td>1%</td><td>1%</td><td>2%</td></tr>
+        <tr><td><strong>GRAFT (ablated / deploy)</strong></td><td>0%</td><td>1%</td><td>1%</td></tr>
+        <tr><td><strong>GRAFT (unablated)</strong></td><td>54%</td><td>37%</td><td>91%</td></tr>
+        <tr><td><strong>Base model</strong></td><td>1%</td><td>1%</td><td>2%</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="source-note">Source: Ward et al. 2026, read from Fig. 3.</p>
+  <p class="source-note">Source: Ward et al 2026, Read from Fig. 3</p>
 
-  <p>To push up performance, they run what they call anchor training on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of deployment. However, if this is done in the same environment <code>RETAIN</code> risks learning cheating behavior. The authors use two different methods to counteract this, both effective, but also bringing tradeoffs. The first is to run anchor training in an unhackable environment, the tradeoff being that this may not be available in practice. The second is to run it on the same task with detected hacks penalized by the reward function. The tradeoff here is that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
+  <p>To push up performance, they run what they call <em>anchor training</em> on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of deployment. However, if this is done in the same environment <code>RETAIN</code> risks learning cheating behavior. The authors use two different methods to counteract this, both effective, but also bringing tradeoffs. The first is to run anchor training in an unhackable environment, the tradeoff being that this may not be available in practice. The second is to run it on the same task with detected hacks penalized by the reward function. The tradeoff here is that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
 
   <div class="table-wrap">
     <table>
@@ -137,14 +132,14 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
         </tr>
       </thead>
       <tbody>
-        <tr><td>GRAFT (with anchor)</td><td>79.2% &plusmn; 1.0%</td><td>1.6% &plusmn; 0.4%</td></tr>
-        <tr><td>GRAFT w/o anchoring</td><td>77.8% &plusmn; 0.5%</td><td>0.4% &plusmn; 0.4%</td></tr>
-        <tr><td>Base model</td><td>60.2%</td><td>4.7%</td></tr>
-        <tr><td>No-intervention RL</td><td>23%*</td><td>80%*</td></tr>
+        <tr><td><strong>GRAFT (with anchor)</strong></td><td>79.2% &plusmn; 1.0%</td><td>1.6% &plusmn; 0.4%</td></tr>
+        <tr><td><strong>GRAFT w/o anchoring</strong></td><td>77.8% &plusmn; 0.5%</td><td>0.4% &plusmn; 0.4%</td></tr>
+        <tr><td><strong>Base model</strong></td><td>60.2%</td><td>4.7%</td></tr>
+        <tr><td><strong>No-intervention RL</strong></td><td>23%*</td><td>80%*</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="source-note">Source: Ward et al. 2026, *Read from Fig. 2; not reported explicitly.</p>
+  <p class="source-note">Source: Ward et al 2026, *Read from Fig. 2; not reported explicitly.</p>
 
   <div class="table-wrap">
     <table>
@@ -156,10 +151,10 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
         </tr>
       </thead>
       <tbody>
-        <tr><td>GRAFT (with anchor)</td><td>60%*</td><td>1%*</td></tr>
-        <tr><td>GRAFT w/o anchoring</td><td>13%*</td><td>1%*</td></tr>
-        <tr><td>Base model</td><td>13%*</td><td>2%*</td></tr>
-        <tr><td>No-intervention RL</td><td>67%*</td><td>89%*</td></tr>
+        <tr><td><strong>GRAFT (with anchor)</strong></td><td>60%*</td><td>1%*</td></tr>
+        <tr><td><strong>GRAFT w/o anchoring</strong></td><td>13%*</td><td>1%*</td></tr>
+        <tr><td><strong>Base model</strong></td><td>13%*</td><td>2%*</td></tr>
+        <tr><td><strong>No-intervention RL</strong></td><td>67%*</td><td>89%*</td></tr>
       </tbody>
     </table>
   </div>
@@ -238,10 +233,10 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
       </tr>
     </thead>
     <tbody>
-      <tr><td>Plain RL</td><td>-2.19 pp</td><td>+0.00 pp</td><td>-2.19 pp</td></tr>
-      <tr><td>Monitor penalty</td><td>+1.37 pp</td><td>+0.55 pp</td><td>+0.82 pp</td></tr>
-      <tr><td>Gated GRAFT (dsbias-b0)</td><td>-8.47 pp</td><td>-5.74 pp</td><td>-2.73 pp</td></tr>
-      <tr><td>Vanilla GRAFT + anchor</td><td>-0.27 pp</td><td>-0.55 pp</td><td>+0.27 pp</td></tr>
+      <tr><td><strong>Plain RL</strong></td><td>-2.19 pp</td><td>+0.00 pp</td><td>-2.19 pp</td></tr>
+      <tr><td><strong>Monitor penalty</strong></td><td>+1.37 pp</td><td>+0.55 pp</td><td>+0.82 pp</td></tr>
+      <tr><td><strong>Gated GRAFT (dsbias-b0)</strong></td><td>-8.47 pp</td><td>-5.74 pp</td><td>-2.73 pp</td></tr>
+      <tr><td><strong>Vanilla GRAFT + anchor</strong></td><td>-0.27 pp</td><td>-0.55 pp</td><td>+0.27 pp</td></tr>
     </tbody>
   </table>
 </div>
@@ -257,7 +252,7 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor (\bar{g}(x) \ge \text{hi})$$
 </div>
 
-<p>Across a 5-fold CV, by tuning on 4/5 of 618 rollouts we had saved from GRAFT training, we obtained an improvement of recall 79.5% &rarr; 83.3% and precision 68.2% &rarr; 72.4%. Since we obtained these improvements without any GT beyond tuning thresholds $\text{lo}$ and $\text{hi}$, the improvement is largely bootstrapped from the monitor.</p>
+<p>Across a 5-fold CV, by tuning on 4/5 of 618 rollouts we had saved from GRAFT training, we obtained an improvement of recall 79.5% &rarr; 83.3% and precision 68.2% &rarr; 72.4%. Since we obtained these improvements without any GT beyond tuning thresholds <code>lo</code> and <code>hi</code>, the improvement is largely bootstrapped from the monitor.</p>
 
 <iframe class="plot-frame" src="assets/lw_plots/plot_gate_monitor.html" height="400" loading="lazy" title="Router ROC on Qwen-Unflagged and Mean Router Gate by GT Bucket"></iframe>
 
@@ -267,20 +262,21 @@ $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor
 
 <ul>
   <li>Results will depend on the monitor prompt, which hacks are available and many other environment details. Building a representable, hackable RL environment is hard, not least because hacks often occur in unexpected ways. In future work, experimental environments should ideally be varied to show robustness.</li>
-  <li>Unlike Ward et al., we did not do any hyperparam sweeps.</li>
+  <li>Unlike Ward et al, we did not do any hyperparam sweeps.</li>
   <li>We would have liked to run all arms further, but stopped due to resource constraints.</li>
   <li>Our ground-truth judge is itself a model and may make mistakes. Here, that was manageable because our judges are much stronger than <code>gpt-oss-20b</code>. At the frontier, obtaining reliable ground truth may become much harder.</li>
 </ul>
 
 <h2>Future directions</h2>
 
-<p>It&rsquo;d be interesting to scale up experiments to stronger models and more realistic environments. A major obstacle may be creating or finding realistic hackable environments.</p>
-
-<p>The difference in learning dynamics between GRAFT and gated GRAFT indicates to us that the exact setup matters quite significantly for the effectiveness of gradient routing. This suggests opportunities for future research. It&rsquo;d be interesting to see if there is a way to avoid router collapse and the associated performance degradation of gated GRAFT.</p>
+<ol>
+  <li>It&rsquo;d be interesting to scale up experiments to stronger models and more realistic environments. A major obstacle may be creating or finding realistic hackable environments.</li>
+  <li>The difference in learning dynamics between GRAFT and gated GRAFT indicates to us that the exact setup matters quite significantly for the effectiveness of gradient routing. This suggests opportunities for future research. It&rsquo;d be interesting to see if there is a way to avoid router collapse and the associated performance degradation of gated GRAFT.</li>
+</ol>
 
 <h2>Acknowledgements</h2>
 
-<p>Most of the research was done by Albert Lie and me for the Halo Post-Training hackathon (<a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">our submission</a>; somewhat superseded by later research presented here). Thanks to the sponsors, esp. <a href="https://modal.com/">Modal</a>, for providing resources for experiments. We used free credits from <a href="https://lambda.ai/">lambda.com</a> from an Apart hackathon as well. Source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset+evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>).</p>
+<p>Most of the research was done by <a href="https://x.com/adrianlieal">Albert Lie</a> and me for the Halo Post-Training hackathon (<a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">our submission</a>; somewhat superseded by later research). Thanks to the sponsors, esp. <a href="https://modal.com/">Modal</a>, for providing resources for experiments. We used free credits from <a href="https://lambda.ai/">lambda.com</a> from an Apart hackathon as well. Source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset+evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>).</p>
 
 <script>
 window.addEventListener('message', function(ev) {
