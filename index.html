@@ -210,10 +210,10 @@ $$\mathcal{L}_{\text{task}} = -\frac{1}{N} \sum_{i=1}^{N} A_i \cdot \frac{1}{|T_
 $$\text{ACT}(h) = \text{Base}(h) + g(h) \cdot \text{FORGET}(h) + (1 - g(h)) \cdot \text{RETAIN}(h)$$
 </div>
 
-<p>On flagged tokens, we use a custom loss only for the gate</p>
+<p>On flagged rollouts, we apply a per-token loss only to the gate</p>
 
 <div class="math-block">
-$$\mathcal{L}_{\text{router}} = \frac{1}{|F|} \sum_{i \in F} \frac{1}{|T_i|} \sum_{t \in T_i} -\log\big(\max(g(h_{i,t}), 10^{-4})\big)$$
+$$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 </div>
 
 <p>There are two benefits we hoped to gain from the gate:</p>
