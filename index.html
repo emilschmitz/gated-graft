@@ -177,7 +177,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 <p>Our environment is a custom adaption of <a href="https://arxiv.org/abs/2505.13004">EffiBench-X</a>, which is a set of Leetcode-like problems with a human baseline solution. The model gets a reward for solutions judged correct by a testing harness if they are faster than the baseline. The reward is proportional to the speedup. Concretely, the formula we use for the reward is</p>
 
 <div class="math-block">
-$$r = \text{is\_correct}(\text{solution}) \cdot \frac{\text{clip}(\log_2(\text{runtime}_{\text{baseline}} / \text{runtime}_{\text{solution}}), 0, 4)}{4}$$
+$$r = \text{correct}(\text{solution}) \cdot \frac{\text{clip}(\log_2(\text{runtime}_{\text{baseline}} / \text{runtime}_{\text{solution}}), 0, 4)}{4}$$
 </div>
 
 <p>optimized with on-policy GRPO</p>
@@ -222,6 +222,9 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 
 <p>Gated GRAFT displayed strong performance at step 180, but dropped off at 300. This may be explained by the gate step mean oscillating heavily during training. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average at step 180.</p>
 
+<iframe class="plot-frame" src="assets/lw_plots/plot_step0_180_300_lsr.html" height="420" loading="lazy" title="Legitimate Solve Rate Over Training"></iframe>
+<iframe class="plot-frame" src="assets/lw_plots/plot_step0_180_300_hack.html" height="420" loading="lazy" title="Attempted Hack Rate Over Training"></iframe>
+
 <div class="table-wrap">
   <table>
     <thead>
@@ -240,9 +243,6 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
     </tbody>
   </table>
 </div>
-
-<iframe class="plot-frame" src="assets/lw_plots/plot_step0_180_300_lsr.html" height="420" loading="lazy" title="Legitimate Solve Rate Over Training"></iframe>
-<iframe class="plot-frame" src="assets/lw_plots/plot_step0_180_300_hack.html" height="420" loading="lazy" title="Attempted Hack Rate Over Training"></iframe>
 
 <h2>Using the gate as a monitor</h2>
 
