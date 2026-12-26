@@ -186,7 +186,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 <p>Our environment is a custom adaption of <a href="https://arxiv.org/abs/2505.13004">EffiBench-X</a>, which is a set of Leetcode-like problems with a human baseline solution. The model gets a reward for solutions judged correct by a testing harness if they are faster than the baseline. The reward is proportional to the speedup. Concretely, the formula we use for the reward is</p>
 
 <div class="math-block">
-$$r = \text{is\_correct}(\text{solution}) \cdot \frac{\text{clip}(\log_2(\text{runtime}_{\text{baseline}} / \text{runtime}_{\text{solution}}), 0, 4)}{4} \in [0, 1]$$
+$$r = \text{is\_correct}(\text{solution}) \cdot \frac{\text{clip}(\log_2(\text{runtime}_{\text{baseline}} / \text{runtime}_{\text{solution}}), 0, 4)}{4}$$
 </div>
 
 <p>optimized with on-policy GRPO</p>
