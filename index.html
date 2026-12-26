@@ -263,9 +263,7 @@ $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor
 
 <p>Across a 5-fold CV, by tuning on 4/5 of 618 rollouts we had saved from GRAFT training, we obtained an improvement of recall 79.5% &rarr; 83.3% and precision 68.2% &rarr; 72.4%. Since we obtained these improvements without any GT beyond tuning thresholds $\text{lo}$ and $\text{hi}$, the improvement is largely bootstrapped from the monitor.</p>
 
-<div class="figure">
-  <img src="assets/lw_plots/plot_gate_monitor.png" alt="Gate as a monitor ROC / precision-recall plot">
-</div>
+<iframe class="plot-frame" src="assets/lw_plots/plot_gate_monitor.html" height="400" loading="lazy" title="Router ROC on Qwen-Unflagged and Mean Router Gate by GT Bucket"></iframe>
 
 <p>With vanilla GRAFT, we could theoretically obtain a similar effect by measuring the magnitude of <code>RETAIN</code> and <code>FORGET</code> adapters.</p>
 
