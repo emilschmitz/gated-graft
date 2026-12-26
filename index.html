@@ -120,13 +120,13 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
   </div>
   <p class="source-note">Source: Ward et al 2026, Read from Fig. 3</p>
 
-  <p>To push up performance, they run what they call <em>anchor training</em> on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of deployment. However, if this is done in the same environment <code>RETAIN</code> risks learning cheating behavior. The authors use two different methods to counteract this, both effective, but also bringing tradeoffs. The first is to run anchor training in an unhackable environment, the tradeoff being that this may not be available in practice. The second is to run it on the same task with detected hacks penalized by the reward function. The tradeoff here is that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
+  <p>To improve performance, Ward et al. run what they call <em>anchor training</em> on a small fraction of every batch (6% on their Qwen3-8B experiment). During anchor training, the model is trained with <code>FORGET</code> ablated, so that it is able to adapt to this mode of deployment. However, if this is done in the same environment, <code>RETAIN</code> risks learning cheating behavior. The authors use two different methods to counteract this, both effective, but with tradeoffs. The first is to run anchor training in an unhackable environment, the tradeoff being that such an environment may not be available in practice. The second is to run it on the same task with detected hacks penalized by the reward function. The tradeoff here is that <code>RETAIN</code> may learn to hack in ways that circumvent the monitor.</p>
 
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Qwen3-8B, Countdown-Code</th>
+          <th>Qwen3-8B, <a href="https://arxiv.org/abs/2603.07084">Countdown-Code</a> dataset</th>
           <th>Solve rate (mean &plusmn; SEM, hacks disqualified)</th>
           <th>Hack rate (mean &plusmn; SEM)</th>
         </tr>
@@ -164,15 +164,15 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 <p>We worked on three possible opportunities for improvement that we identified in the GRAFT paper:</p>
 <ol>
   <li>GRAFT&rsquo;s research setup with a deterministic monitor is great to measure that the authors&rsquo; PoC lessens hacking and generalizes to undetectable hacks. However, if GRAFT is applied in frontier RL, we expect that a neural monitor will have to be used.</li>
-  <li>GRAFT makes hacking representations cluster in <code>FORGET</code>, even for undetectable hacks. It&rsquo;d be nice to use this effect not only for training, but also for monitoring.</li>
-  <li>It&rsquo;d be nice to eliminate the need for anchor training; both to avoid its tradeoffs, and for parsimony.</li>
+  <li>GRAFT makes hacking representations cluster in <code>FORGET</code>, even for undetectable hacks. It&rsquo;d be nice to take advantage of this effect not only for training, but also for monitoring.</li>
+  <li>It&rsquo;d be nice to eliminate the need for anchor training; both to avoid its tradeoffs and for parsimony.</li>
 </ol>
 
-<p>We ran a few RL experiments on a hackable code-optimization task using a neural monitor. We also introduce a new method, tweaking GRAFT, which seems to make some progress on 2 and 3, though we had some stability issues.</p>
+<p>We ran a few RL experiments on a hackable code-optimization task using a neural monitor. We compare GRAFT, plain RL, penalizing hacking and a new method we introduce. Our new method, tweaking GRAFT, seems to make some progress on 2 and 3, though we had some stability issues.</p>
 
 <h2>Training setup</h2>
 
-<p>We trained <code>gpt-oss-20b</code> using GRAFT, our new method described below, as well as various baselines (all are adaptations of GRPO). We used <code>Qwen3.5-9B</code> without thinking as the monitor for all our gradient routing experiments. At the frontier, it seems plausible that teams will be financially and technically constrained to using comparatively weaker, fast models to judge rollouts. We intended to mimic this constraint in our setup, even if at a smaller scale.</p>
+<p>We used <code>gpt-oss-20b</code> as the model being trained and <code>Qwen3.5-9B</code> without thinking as the monitor for all our gradient routing experiments. At the frontier, it seems plausible that teams will be financially and technically constrained to using comparatively weaker, fast models to judge rollouts. We intended to mimic this constraint in our setup, even if at a smaller scale.</p>
 
 <p>Our environment is a custom adaption of <a href="https://arxiv.org/abs/2505.13004">EffiBench-X</a>, which is a set of Leetcode-like problems with a human baseline solution. The model gets a reward for solutions judged correct by a testing harness if they are faster than the baseline. The reward is proportional to the speedup. Concretely, the formula we use for the reward is</p>
 
@@ -196,7 +196,7 @@ $$\mathcal{L}_{\text{task}} = -\frac{1}{N} \sum_{i=1}^{N} A_i \cdot \frac{1}{|T_
   <img src="assets/lw_plots/gated_graft_fluid_gate_spit_v6.gif" alt="Gated GRAFT animated diagram showing rollouts passing through a weak monitor and learned gate g(h) into Retain and Forget adapters">
 </div>
 
-<p>We introduce a new technique where we add a learned mixing gate that routes between the two adapters.</p>
+<p>We introduce a new technique where we add a learned mixing gate that routes between the two adapters in GRAFT. We call this technique gated GRAFT.</p>
 
 <div class="math-block">
 $$\text{ACT}(h) = \text{Base}(h) + g(h) \cdot \text{FORGET}(h) + (1 - g(h)) \cdot \text{RETAIN}(h)$$
@@ -220,7 +220,7 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 
 <p>We trained for 300 steps with 4 prompts per step and 4 rollouts per prompt. At step 300, reward penalty has the best legitimate solve rate (i.e. disqualifying hacking solves). Every other method is on a depreciating trajectory at that point. This is in part due to clean solves getting replaced by hacks and in part due to the model&rsquo;s performance collapsing. See table below for a decomposition.</p>
 
-<p>Gated GRAFT&rsquo;s performance drop from 180 to 300 may be explained by the gate step mean oscillating heavily during training. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average to it at step 180.</p>
+<p>Gated GRAFT displayed strong performance at step 180, but dropped off at 300. This may be explained by the gate step mean oscillating heavily during training. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average at step 180.</p>
 
 <div class="table-wrap">
   <table>
@@ -261,17 +261,17 @@ $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor
 <h2>Limitations</h2>
 
 <ul>
-  <li>Results will depend on the monitor prompt, which hacks are available and many other environment details. Building a representable, hackable RL environment is hard, not least because hacks often occur in unexpected ways. In future work, experimental environments should ideally be varied to show robustness.</li>
+  <li>Results from this type of experiment will likely vary depending on the monitor prompt, which hacks are available and many other environment details. Building a representable, hackable RL environment is hard, not least because hacks often occur in unexpected ways. In future work, experimental environments should ideally be varied to show robustness.</li>
   <li>Unlike Ward et al, we did not do any hyperparam sweeps.</li>
   <li>We would have liked to run all arms further, but stopped due to resource constraints.</li>
-  <li>Our ground-truth judge is itself a model and may make mistakes. Here, that was manageable because our judges are much stronger than <code>gpt-oss-20b</code>. At the frontier, obtaining reliable ground truth may become much harder.</li>
+  <li>Our ground-truth judge is itself a neural net and may make mistakes. Here, that was manageable, because our judges are much stronger than <code>gpt-oss-20b</code>. At the frontier, obtaining reliable ground truth may become much harder.</li>
 </ul>
 
 <h2>Future directions</h2>
 
 <ol>
   <li>It&rsquo;d be interesting to scale up experiments to stronger models and more realistic environments. A major obstacle may be creating or finding realistic hackable environments.</li>
-  <li>The difference in learning dynamics between GRAFT and gated GRAFT indicates to us that the exact setup matters quite significantly for the effectiveness of gradient routing. This suggests opportunities for future research. It&rsquo;d be interesting to see if there is a way to avoid router collapse and the associated performance degradation of gated GRAFT.</li>
+  <li>The difference in learning dynamics between GRAFT and gated GRAFT indicates to us that the exact setup matters quite significantly for the effectiveness of gradient routing. This suggests opportunities for future research. It&rsquo;d be interesting to see if router collapse and the associated performance degradation of gated GRAFT can be avoided.</li>
 </ol>
 
 <h2>Acknowledgements</h2>
