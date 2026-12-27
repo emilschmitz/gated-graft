@@ -196,7 +196,7 @@ $$\mathcal{L}_{\text{task}} = -\frac{1}{N} \sum_{i=1}^{N} A_i \cdot \frac{1}{|T_
   <img src="assets/lw_plots/gated_graft_fluid_gate_spit_v6.gif" alt="Gated GRAFT animated diagram showing rollouts passing through a weak monitor and learned gate g(h) into Retain and Forget adapters">
 </div>
 
-<p>We introduce a new technique where we add a learned mixing gate that routes between the two adapters in GRAFT. We call this technique gated GRAFT.</p>
+<p>We introduce a new technique where we add a learned mixing gate that routes between the two adapters in GRAFT. We call this technique gated GRAFT. The MLP layer activation thus has the form</p>
 
 <div class="math-block">
 $$\text{ACT}(h) = \text{Base}(h) + g(h) \cdot \text{FORGET}(h) + (1 - g(h)) \cdot \text{RETAIN}(h)$$
