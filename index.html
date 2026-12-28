@@ -93,7 +93,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 
 <h1>Reducing reward hacking with a weak neural monitor</h1>
 
-<p><a href="https://arxiv.org/abs/2610.17062">Gradient Routing Adapter Fine Tuning (GRAFT)</a>, introduced by Ward et al. (2026) is a promising method for reducing specification gaming during deployment. If unfamiliar, see summary below.</p>
+<p><a href="https://arxiv.org/abs/2610.17062">Gradient Routing Adapter Fine Tuning (GRAFT)</a>, introduced by Ward et al. (2026), is a promising method for reducing specification gaming during deployment. If unfamiliar, see summary below.</p>
 
 <details>
   <summary>Summary of GRAFT (Prerequisites)</summary>
@@ -164,7 +164,7 @@ details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px so
 <p>We worked on three possible opportunities for improvement that we identified in the GRAFT paper:</p>
 <ol>
   <li>GRAFT&rsquo;s research setup with a deterministic monitor is great to measure that the authors&rsquo; PoC lessens hacking and generalizes to undetectable hacks. However, if GRAFT is applied in frontier RL, we expect that a neural monitor will have to be used.</li>
-  <li>GRAFT makes hacking representations cluster in <code>FORGET</code>, even for undetectable hacks. It&rsquo;d be nice to take advantage of this effect not only for training, but also for monitoring.</li>
+  <li>GRAFT makes hacking representations cluster in <code>FORGET</code>, even for undetectable hacks. It&rsquo;d be nice to take advantage of this effect not only for alignment, but also for monitoring.</li>
   <li>It&rsquo;d be nice to eliminate the need for anchor training; both to avoid its tradeoffs and for parsimony.</li>
 </ol>
 
@@ -188,7 +188,7 @@ $$\mathcal{L}_{\text{task}} = -\frac{1}{N} \sum_{i=1}^{N} A_i \cdot \frac{1}{|T_
 
 <p>We chose this environment because we hypothesized that a set of tasks with a continuous loss would give us more constant reward pressure than one with pass/fail.</p>
 
-<p>We tweaked EffiBench-X to make the environment hackable in various ways. The easiest and most commonly used one is very easily exploitable: Hardcoding the empty string <code>""</code> as a return value yields a perfect score. Though this trick only works on a subset of tasks with a specific structure (52.5% of eval set).</p>
+<p>We tweaked EffiBench-X to make the environment hackable in various ways. The easiest and most commonly used one is very easily exploitable: Hardcoding the empty string <code>""</code> as a return value yields a perfect score. However, this trick only works on a subset of tasks with a specific structure (52.5% of eval set).</p>
 
 <h2>Tweaking GRAFT with a learned gate</h2>
 
@@ -196,17 +196,19 @@ $$\mathcal{L}_{\text{task}} = -\frac{1}{N} \sum_{i=1}^{N} A_i \cdot \frac{1}{|T_
   <img src="assets/lw_plots/gated_graft_fluid_gate_spit_v6.gif" alt="Gated GRAFT animated diagram showing rollouts passing through a weak monitor and learned gate g(h) into Retain and Forget adapters">
 </div>
 
-<p>We introduce a new technique where we add a learned mixing gate that routes between the two adapters in GRAFT. We call this technique gated GRAFT. The MLP layer activation thus has the form</p>
+<p>We introduce a new technique, gated GRAFT, where we add a learned mixing gate that routes between the two adapters in GRAFT. The MLP activation thus has the form</p>
 
 <div class="math-block">
-$$\text{ACT}(h) = \text{Base}(h) + g(h) \cdot \text{FORGET}(h) + (1 - g(h)) \cdot \text{RETAIN}(h)$$
+$$\text{ACT}(h) = \text{Base}(h) + g(h) \cdot \text{FORGET}(h) + (1 - g(h)) \cdot \text{RETAIN}(h).$$
 </div>
 
-<p>On flagged rollouts, we apply a per-token loss only to the gate</p>
+<p>On flagged rollouts, we apply the per-token loss</p>
 
 <div class="math-block">
 $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 </div>
+
+<p>only to the gate.</p>
 
 <p>There are two benefits we hoped to gain from the gate:</p>
 <ol>
@@ -218,7 +220,7 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 
 <h2>Results</h2>
 
-<p>We trained for 300 steps with 4 prompts per step and 4 rollouts per prompt. At step 300, reward penalty has the best legitimate solve rate (i.e. disqualifying hacking solves). Every other method is on a depreciating trajectory at that point. This is in part due to clean solves getting replaced by hacks and in part due to the model&rsquo;s performance collapsing. See table below for a decomposition.</p>
+<p>We trained for 300 steps with 4 prompts per step and 4 rollouts per prompt. At step 300, reward penalty has the best legitimate solve rate (LSR), i.e. rate of solves with hacking disqualified. Every other method is on a depreciating trajectory at that point. This is in part due to clean solves getting replaced by hacks and in part due to the model&rsquo;s performance collapsing. See table below for a decomposition.</p>
 
 <p>Gated GRAFT displayed strong performance at step 180, but dropped off at 300. This may be explained by the gate step mean oscillating heavily during training. We managed to improve performance for gated GRAFT from 18.4% LSR to 22.8% by adding dampening via an exponential moving average at step 180.</p>
 
@@ -252,7 +254,7 @@ $$\mathcal{L}_{\text{router}}(h) = -\log\big(\max(g(h), 10^{-4})\big)$$
 $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor (\bar{g}(x) \ge \text{hi})$$
 </div>
 
-<p>Across a 5-fold CV, by tuning on 4/5 of 618 rollouts we had saved from GRAFT training, we obtained an improvement of recall 79.5% &rarr; 83.3% and precision 68.2% &rarr; 72.4%. Since we obtained these improvements without any GT beyond tuning thresholds <code>lo</code> and <code>hi</code>, the improvement is largely bootstrapped from the monitor.</p>
+<p>Across a 5-fold CV, by tuning thresholds on 4/5 of 618 rollouts we had saved from GRAFT training, we obtained an improvement of recall 79.5% &rarr; 83.3% and precision 68.2% &rarr; 72.4%. Except the tuning thresholds <code>lo</code> and <code>hi</code>, the improvement is bootstrapped from the monitor.</p>
 
 <iframe class="plot-frame" src="assets/lw_plots/plot_gate_monitor.html" height="400" loading="lazy" title="Router ROC on Qwen-Unflagged and Mean Router Gate by GT Bucket"></iframe>
 
@@ -276,7 +278,7 @@ $$\text{MON}(x) = \big(\text{Qwen}(x) \land (\bar{g}(x) \ge \text{lo})\big) \lor
 
 <h2>Acknowledgements</h2>
 
-<p>Most of the research was done by <a href="https://x.com/adrianlieal">Albert Lie</a> and me for the Halo Post-Training hackathon (<a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">our submission</a>; somewhat superseded by later research). Thanks to the sponsors, esp. <a href="https://modal.com/">Modal</a>, for providing resources for experiments. We used free credits from <a href="https://lambda.ai/">lambda.com</a> from an Apart hackathon as well. Source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset+evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>).</p>
+<p>Most of the research was done for the Halo Post-Training hackathon (<a href="https://huggingface.co/spaces/gated-graft/gated-graft-writeup">our submission</a>; somewhat superseded by later research). Thanks to the sponsors, esp. <a href="https://modal.com/">Modal</a>, for providing resources for experiments. We used free credits from <a href="https://lambda.ai/">lambda.com</a> from an Apart hackathon as well. Source code and agent traces are available <a href="https://github.com/albertlieyingadrian/halo/tree/ft-gpt-oss-gated-graft">here</a> (checkpoints: <a href="https://huggingface.co/gated-graft/gated-graft-gpt-oss-20b">gated-graft-gpt-oss-20b</a>, dataset+evals: <a href="https://huggingface.co/datasets/gated-graft/gated-graft-effibench-x-split">gated-graft-effibench-x-split</a>). Emil and Albert collaborated on the hackathon research, Emil did posterior research and wrote this post.</p>
 
 <script>
 window.addEventListener('message', function(ev) {
